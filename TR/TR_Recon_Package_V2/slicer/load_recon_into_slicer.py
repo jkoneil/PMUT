@@ -21,9 +21,9 @@ script_dir = os.path.dirname(os.path.abspath(globals().get("__file__", os.getcwd
 args = [a for a in sys.argv[1:] if a.lower().endswith(".npz")]
 filePath = args[0] if args else os.path.join(script_dir, "img_slicer.npz")
 
-CLIP_NEGATIVE = True     # hide negative (artifactual) values, like clim([0 ...]) in MATLAB
+CLIP_NEGATIVE = True     # no effect on the envelope (always >= 0); matters only for a raw signed image
 SHOW_FROM     = 0.5      # show only voxels above this fraction of peak (0.5 = -6 dB)
-USE_VOLUME_RENDERING = True   # the fuzzy cloud rendering; the surface is usually clearer
+USE_VOLUME_RENDERING = True
 
 d       = np.load(filePath)
 Img     = d["volume"].astype(np.float32)   # (z, x, y), as produced by the reconstruction
@@ -73,5 +73,11 @@ color.AddRGBPoint(peak,             1.0, 1.0, 0.6)   # pale yellow
 prop.SetInterpolationTypeToLinear()
 vrDisp.SetVisibility(USE_VOLUME_RENDERING)
 
-slicer.app.layoutManager().threeDWidget(0).threeDView().resetFocalPoint()
+#slicer.app.layoutManager().threeDWidget(0).threeDView().resetFocalPoint() # Default zoom
+# Zoom in a bit
+view = slicer.app.layoutManager().threeDWidget(0).threeDView()
+view.resetFocalPoint()
+renderer = view.renderWindow().GetRenderers().GetFirstRenderer()
+renderer.ResetCamera()      # zoom so the volume fills the 3D view
+view.forceRender()
 print(f"Loaded {filePath}: shape (z,y,x) {vol.shape}, peak {peak:.3g}")

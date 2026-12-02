@@ -15,7 +15,7 @@ import slicer
 
 HERE   = os.path.dirname(os.path.abspath(globals().get("__file__", os.getcwd())))
 WATCH  = os.path.join(HERE, "img_slicer.npz")             # file written by the reconstruction
-LOADER = os.path.join(HERE, "load_recon_into_slicer.py")  # your loader, unchanged
+LOADER = os.path.join(HERE, "load_recon_into_slicer.py")  # loads the .npz into the scene
 BEAT   = os.path.join(HERE, ".slicer_watching")           # tells the reconstruction Slicer is open
 
 _state = {"mtime": None}
@@ -39,7 +39,8 @@ def _tick():
 
     slicer.mrmlScene.Clear(0)        # remove the previous volume (and any leftovers)
     try:
-        exec(open(LOADER).read(), {"__file__": LOADER})
+        with open(LOADER) as f:
+            exec(f.read(), {"__file__": LOADER})
     except Exception as e:
         print("Reload failed:", e)
 
