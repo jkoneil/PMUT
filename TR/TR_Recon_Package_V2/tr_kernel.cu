@@ -1,10 +1,8 @@
-// tr_kernel.cu
 // CUDA kernel for time-reversal photoacoustic reconstruction (voxel-gather).
-// One thread = one voxel. Loaded and compiled at runtime by tr_gpu.py (CuPy),
-// and reusable unchanged in a future compiled (nvcc + pybind11) build.
+// One thread = one voxel. Loaded and compiled at runtime by tr_gpu.py (CuPy).
 
 extern "C" __global__
-void tr_gather(const float* __restrict__ Receive,   // [nSens][nTm1], derivative of signal
+void tr_gather(const float* __restrict__ Receive,   // [nSens][nTm1], first difference of signal
                const float* __restrict__ sx,        // sensor x (mm)
                const float* __restrict__ sy,        // sensor y (mm)
                float* __restrict__ img,             // [nz][nx][ny], y fastest

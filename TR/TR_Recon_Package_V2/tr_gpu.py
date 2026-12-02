@@ -27,9 +27,9 @@ def _get_kernel():
 
 def tr_gpu(PASignal, coord, zo, xo, yo, co, dt, ThetaMax, block=128):
     """
-    PASignal : (nT, nSens) array (already cropped / channels zeroed / reverb removed)
+    PASignal : (nT, nSens) array, cropped to time zero with the laser artifact blanked
     coord    : (nSens, 2) sensor positions in the file's units (x0.001 -> mm, as in the C++ code)
-    zo,xo,yo : 1D coordinate arrays (mm), exactly as built in TRHexArray3D_para.py
+    zo,xo,yo : 1D coordinate arrays (mm), uniformly spaced
     Returns  : (nz, nx, ny) float32 numpy array
     """
     import cupy as cp
@@ -37,7 +37,7 @@ def tr_gpu(PASignal, coord, zo, xo, yo, co, dt, ThetaMax, block=128):
     nT, nSens = PASignal.shape
     nz, nx, ny = len(zo), len(xo), len(yo)
 
-    # derivative along time, laid out [sensor][time] so each sensor's trace is contiguous
+    # first difference along time, laid out [sensor][time] so each sensor's trace is contiguous
     sig = cp.asarray(PASignal, dtype=cp.float32)
     Receive = cp.ascontiguousarray(cp.diff(sig, axis=0).T)          # (nSens, nT-1)
 
@@ -57,29 +57,3 @@ def tr_gpu(PASignal, coord, zo, xo, yo, co, dt, ThetaMax, block=128):
         np.float32(1.0 / (co * dt)), np.float32(np.tan(ThetaMax)),
     ))
     return cp.asnumpy(img)
-
-
-def tr_gather_numpy(PASignal, coord, zo, xo, yo, co, dt, ThetaMax):
-    """CPU reference of the exact same gather math (slow; use a small grid)."""
-    nT, nSens = PASignal.shape
-    Receive = np.diff(PASignal.astype(np.float32), axis=0).T         # (nSens, nT-1)
-    nTm1 = nT - 1
-
-    Z, X, Y = np.meshgrid(zo, xo, yo, indexing='ij')                 # (nz, nx, ny)
-    Z = Z.astype(np.float32); X = X.astype(np.float32); Y = Y.astype(np.float32)
-    rhoMax2 = (np.maximum(Z, 0) * np.tan(ThetaMax)) ** 2
-    img = np.zeros(Z.shape, dtype=np.float32)
-
-    for s in range(nSens):
-        ddx = X - coord[s, 0] * 0.001
-        ddy = Y - coord[s, 1] * 0.001
-        rho2 = ddx ** 2 + ddy ** 2
-        R = np.sqrt(rho2 + Z ** 2)
-        tf = R / (co * dt) - 1.0
-        t0 = np.floor(tf).astype(np.int64)
-        valid = (Z > 0) & (rho2 <= rhoMax2) & (t0 >= 0) & (t0 < nTm1 - 1)
-        t0c = np.clip(t0, 0, nTm1 - 2)
-        w = (tf - t0).astype(np.float32)
-        val = (1 - w) * Receive[s][t0c] + w * Receive[s][t0c + 1]
-        img += np.where(valid, R * val, 0).astype(np.float32)
-    return img
