@@ -4,6 +4,7 @@
 #include <pybind11/numpy.h> // to pass numpy arrays between Python and C++
 #include <cmath>
 #include <vector>
+#include <algorithm>
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -12,11 +13,11 @@ using namespace std;
 namespace py = pybind11;
 
 void reconstruct_sensor_inplace(
-    py::array_t<float> PASignal,
-    py::array_t<float> coord,
-    py::array_t<float> zo, 
-    py::array_t<float> xo, 
-    py::array_t<float> yo,
+    const py::array_t<float>& PASignal,
+    const py::array_t<float>& coord,
+    const py::array_t<float>& zo, 
+    const py::array_t<float>& xo, 
+    const py::array_t<float>& yo,
     float co, float dt, 
     float dxo, 
     float dyo, 
@@ -37,11 +38,11 @@ void reconstruct_sensor_inplace(
     int nT = PASignal.shape(0);
     int nVox = nz * nx * ny;
 
-    fill(ImgTemp.begin(), ImgTemp.end(), 0.0);
+    fill(ImgTemp.begin(), ImgTemp.end(), 0.0f);
     fill(NumPts.begin(),  NumPts.end(),  0.0f);
 
-    float Xsens = crd(XY, 0) * 0.001;
-    float Ysens = crd(XY, 1) * 0.001;
+    float Xsens = crd(XY, 0) * 0.001f;
+    float Ysens = crd(XY, 1) * 0.001f;
 
     vector<float> Receive(nT - 1);
     for (int i = 0; i < nT - 1; i++)
@@ -49,10 +50,9 @@ void reconstruct_sensor_inplace(
 
     for (int t = 0; t < (int)Receive.size(); t++) // loop over time steps
     {
-        float l = (t + 1.0) * dt * co; // distance wave has travelled
-        if (l == 0.0) continue; // skip if distance is 0
+        float l = (t + 1.0f) * dt * co; // distance wave has travelled
 
-        float dTheta = M_PI / (l * M_PI / dxo);
+        float dTheta = dxo / l;
         float dphi   = dTheta;
 
         int nPhi = (int)(2 * M_PI / dphi);
@@ -109,14 +109,13 @@ py::array_t<float> time_reversal_reconstruction(
     int nz = zo.size(), nx = xo.size(), ny = yo.size();
     int nVox = nz * nx * ny;
 
-    vector<float> Img(nVox, 0.0);
+    vector<float> Img(nVox, 0.0f);
 
-    #ifdef _OPENMP
     #pragma omp parallel // launch threads, everything in this block runs in parallel
     {
         // Each thread gets own buffers
-        vector<float> ImgLocal(nVox, 0.0);
-        vector<float> ImgTemp(nVox, 0.0);
+        vector<float> ImgLocal(nVox, 0.0f);
+        vector<float> ImgTemp(nVox, 0.0f);
         vector<float>  NumPts(nVox,  0.0f);
 
         #pragma omp for schedule(dynamic)
@@ -131,30 +130,9 @@ py::array_t<float> time_reversal_reconstruction(
         for (int i = 0; i < nVox; i++)
             Img[i] += ImgLocal[i];
     }
-    #else // Same thing, no threading
-    {
-        vector<float> ImgLocal(nVox, 0.0);
-        vector<float> ImgTemp(nVox, 0.0);
-        vector<float>  NumPts(nVox,  0.0f);
-        for (int XY = 0; XY < nSensors; XY++) {
-            reconstruct_sensor_inplace(
-                PASignal, coord, zo, xo, yo,
-                co, dt, dxo, dyo, dzo, zmin, xmax, ymax, ThetaMax,
-                XY, ImgTemp, NumPts, ImgLocal);
-        }
-        for (int i = 0; i < nVox; i++)
-            Img[i] = ImgLocal[i];
-    }
-    #endif
 
-    // Convert flat vector back into 3D numpy array
-    auto result = py::array_t<float>({nz, nx, ny});
-    auto r = result.mutable_unchecked<3>();
-    for (int iz = 0; iz < nz; iz++)
-        for (int ix = 0; ix < nx; ix++)
-            for (int iy = 0; iy < ny; iy++)
-                r(iz, ix, iy) = Img[iz*nx*ny + ix*ny + iy];
-    return result;
+    // Copy flat vector into a 3D numpy array
+    return py::array_t<float>({nz, nx, ny}, Img.data());
 }
 
 PYBIND11_MODULE(tr_cpp, m) // Python module named tr_cpp

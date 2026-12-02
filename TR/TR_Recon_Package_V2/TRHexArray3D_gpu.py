@@ -1,5 +1,3 @@
-""" Written with help of Claude """
-
 """
 3D Photoacoustic Image Reconstruction - Time Reversal
 Backends:  gpu (CUDA via CuPy, default if available)  |  cpu (C++/OpenMP via tr_cpp)
@@ -11,6 +9,7 @@ Usage:
     python3 TRHexArray3D_gpu.py --compare    # run both, print agreement metrics
 
 Over SSH there is no display, so figures are saved as PNGs instead of shown.
+Written with help of Claude
 """
 
 import os
@@ -33,6 +32,8 @@ from skimage import measure
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, 'tr_cpu'))
+SLICER_DIR = os.path.join(HERE, 'slicer')
 
 # =============================================================================
 # ARGS
@@ -340,10 +341,11 @@ else:
 # Format for 3D slicer
 from scipy.signal import hilbert
 Env = np.abs(hilbert(Img, axis=0)).astype(np.float32)        # envelope along depth (z)
-np.savez('img_slicer_tmp.npz', volume=Env,
+np.savez(os.path.join(SLICER_DIR, 'img_slicer_tmp.npz'), volume=Env,
          origin=[xo[0], yo[0], zo[0]], spacing=[dxo, dyo, dzo],
          name=os.path.splitext(os.path.basename(args.data))[0])
-os.replace('img_slicer_tmp.npz', 'img_slicer.npz') # Stop slicer from reading file before written
+os.replace(os.path.join(SLICER_DIR, 'img_slicer_tmp.npz'),
+           os.path.join(SLICER_DIR, 'img_slicer.npz'))  # Stop slicer from reading file before written
 
 def find_slicer():
     """Find 3D Slicer on Mac or Windows. Set a SLICER_EXE environment variable to override."""
@@ -367,7 +369,7 @@ def find_slicer():
 
 
 if not args.no_slicer:
-    beat = os.path.join(HERE, '.slicer_watching')
+    beat = os.path.join(SLICER_DIR, '.slicer_watching')
     if os.path.exists(beat) and time.time() - os.path.getmtime(beat) < 5:
         print("Slicer is already open - it will reload the new result automatically.")
     else:
@@ -378,6 +380,6 @@ if not args.no_slicer:
             import subprocess
             extra = (dict(creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
                      if os.name == 'nt' else dict(start_new_session=True))
-            subprocess.Popen([SLICER_EXE, '--python-script', os.path.join(HERE, 'slicer_watch.py')],
+            subprocess.Popen([SLICER_EXE, '--python-script', os.path.join(SLICER_DIR, 'slicer_watch.py')],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **extra)
             print(f"Opening 3D Slicer ({SLICER_EXE})...")

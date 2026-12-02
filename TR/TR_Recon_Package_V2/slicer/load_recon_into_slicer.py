@@ -1,11 +1,9 @@
 """
-Load a PA reconstruction (from TRHexArray3D_gpu.py) into 3D Slicer.
+Load a PA reconstruction (img_slicer.npz) into 3D Slicer.
 
-Launched automatically by TRHexArray3D_gpu.py --slicer, i.e.:
-    Slicer.exe --python-script load_recon_into_slicer.py <path to img_slicer.npz>
-
-Or by hand, in Slicer's Python Console:
-    p = r"D:\kennedy\PMUT\TR\TR_Recon_Package_V1\load_recon_into_slicer.py"
+Normally run automatically by slicer_watch.py whenever the reconstruction
+writes a new img_slicer.npz. To run by hand in Slicer's Python Console:
+    p = r"<path to>\slicer\load_recon_into_slicer.py"
     exec(open(p).read(), {"__file__": p})
 
 Units are mm (Slicer's default), so no unit change is needed.

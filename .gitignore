@@ -1,20 +1,31 @@
+# --- OS / editor ---
 .DS_Store
+.vscode/
+
+# --- Python ---
 __pycache__/
 *.pyc
-volume_1.npy
-volume.npy
-volume_origin.npz
-.slicer_watching
-img_slicer.npz
-benchmark_results.csv
-inspect_output.txt
-tr_cpp.cp312-win_amd64.pyd
-../Processed/OneDrive_1_11-17-2026.zip
-
-.vscode/
-*.png
-*.so
-*.npy
-
-build/
 venv/
+
+# --- Build artifacts (compiled extensions) ---
+build/
+*.so
+*.pyd
+
+# --- Data & outputs ---
+TR/Processed/
+TR/Reconstructed/
+TR/TR_Recon_Package_V2/img_reconstruction.mat
+*.npy
+volume_origin.npz
+img_slicer.npz
+*.png
+
+# --- Logs / temp files ---
+.slicer_watching
+benchmark_results.csv
+inspect_output.txtimg_reconstruction.*
+img_cpu.npy
+img_gpu.npy
+slicer/img_slicer.npz
+slicer/.slicer_watching
