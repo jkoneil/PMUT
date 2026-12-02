@@ -1,7 +1,14 @@
+# Core (always needed)
 numpy
 scipy
+
+# CPU backend build (tr_cpu/setup.py)
+pybind11
+setuptools
+
+# GPU backend (NVIDIA GPU only; skipped automatically on Mac)
+cupy-cuda12x; sys_platform != "darwin"
+
+# For helpers
 matplotlib
 scikit-image
-pybind11
-# GPU backend: pick the one matching `nvcc --version` (12.x -> cuda12x, 11.x -> cuda11x)
-cupy-cuda12x
