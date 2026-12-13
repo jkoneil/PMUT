@@ -69,7 +69,7 @@ BLANK_MM = 0.8 # blank the artifact: ~first 0.8 mm
 # INPUTS
 # =============================================================================
 data = sio.loadmat(args.data)
-data_all = data['data_filt']
+data_all = data['data_raw']
 
 # ---- time zero: from PARAMETERS, unless given with --t0-row ----
 T0_ROW = args.t0_row if args.t0_row is not None else t0_row

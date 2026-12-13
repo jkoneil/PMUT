@@ -25,7 +25,7 @@ g.RowHeight   = {30, 30, 30, 30, 30, 30, 30, 40, '1x'};
 
 % 1) dataset folder
 uilabel(g, 'Text', 'Raw dataset folder');
-dsEdit = uieditfield(g, 'text', 'Placeholder', 'e.g. D:\Data_09252026\pmut_#46_hair_1');
+dsEdit = uieditfield(g, 'text');
 uibutton(g, 'Text', 'Browse...', 'ButtonPushedFcn', @(~,~) browse());
 
 % 2) frames per MUX
