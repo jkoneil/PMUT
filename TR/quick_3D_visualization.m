@@ -1,17 +1,22 @@
+function quick_3D_visualization_V6(mergedFile, opts)
 % This script is used to visualize the 3D data collected by hexagon
 % transducer array
 % V6: confirmed that the MIP images does not need flipping, but the YDir
 % needs to be corrected.
 % Y. Tang
-
-clear; clc; % close all;
+%
+% Called from pmut_gui:  quick_3D_visualization_V6(mergedFile, opts)
+%   mergedFile : <name>_PMUT_61_channels_64.mat   (the dataset picked in the GUI)
+%   opts.zero       : MATLAB row of time zero     (the GUI's time zero + 1; was 605)
+%   opts.coordsFile : element coordinates .mat   (chosen in the GUI; was hex61_1mm.mat)
+% Only those lines are changed (marked "% GUI:"); everything else is the original.
 
 interp_flag = 0;
 
 % load the array information
-load('Processed/pmut_#36_hair_60_ps_1_PMUT_61_channels_64.mat') % PA data
+load(mergedFile) % PA data                                          % GUI: file from the GUI
 % load('hex61_pitch80.mat');
-load('hex61_1mm.mat');
+load(opts.coordsFile);                                             % GUI: was load('hex61_1mm.mat')
 locations_x_y = coords;
 
 % adda a rotation matrix, for #18 and #31
@@ -24,7 +29,7 @@ locations_x_y_new = locations_x_y_rot';
 
 % use the interpolated data
 
-zero = 605;
+zero = opts.zero;                                                  % GUI: from the GUI
 signal_start = 690;
 signal_end = 720;
 
@@ -86,7 +91,7 @@ for depth_idx = 1:num_samples
     % interpolate to the 2D grid
     slice = griddata(known_x, known_y, known_intensity, grid_x, grid_y, 'cubic');
     slice(isnan(slice)) = 0;   % replace NaNs with 0
-    
+
     volume_3d(:, :, depth_idx) = slice;
 
 end
@@ -108,7 +113,7 @@ mip_x = max(volume_3d, [], 3);
 mip_x = squeeze(mip_x); % Remove singleton dimension
 
 mip_x_stat = mip_x(:);
-mip_x_stat = mip_x_stat(mip_x_stat ~= 0); 
+mip_x_stat = mip_x_stat(mip_x_stat ~= 0);
 mip_max = max(mip_x_stat(:))
 mip_min = min(mip_x_stat(:))
 mip_mean = mean(mip_x_stat(:))
@@ -165,4 +170,6 @@ tform = affinetform3d(A);
 viewer = viewer3d;
 % h = volshow(entire_volume, 'Colormap', hot);
 h = volshow(entire_volume, 'Colormap', hot,Parent=viewer, Transformation=tform);
-h.Alphamap = linspace(0,0.6,256)'.^1.5;  % min opacityf  = 0.  
+h.Alphamap = linspace(0,0.6,256)'.^1.5;  % min opacityf  = 0.
+
+end

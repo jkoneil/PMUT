@@ -9,6 +9,7 @@ Usage (--data is required):
     python3 TRHexArray3D_gpu.py --data <file.mat> --t0-row 100     # override t0_row from PARAMETERS
     python3 TRHexArray3D_gpu.py --data <file.mat> --backend cpu    # or --backend gpu
     python3 TRHexArray3D_gpu.py --data <file.mat> --no-slicer      # don't open 3D Slicer
+    python3 TRHexArray3D_gpu.py --data <file.mat> --coords hex61_1mm.mat   # other array size (default: 2 mm)
 """
 
 import argparse
@@ -39,6 +40,7 @@ parser.add_argument('--data', required=True, help='dataset.mat file (must contai
 parser.add_argument('--backend', choices=['auto', 'gpu', 'cpu'], default='auto')
 parser.add_argument('--no-slicer', action='store_true', help="don't open the result in 3D Slicer")
 parser.add_argument('--t0-row', type=int, default=None, help='time zero (0-based row); default = t0_row in PARAMETERS')
+parser.add_argument('--coords', default='hex61_2mm.mat', help='element coordinates .mat (variable "coords", um); default = 2 mm array')
 args = parser.parse_args()
 
 # =============================================================================
@@ -78,7 +80,8 @@ n_keep   = int(np.ceil(zmax / (co * dt))) + 2                # enough samples to
 PASignal = data_all[T0_ROW:T0_ROW + n_keep, :].astype(float)
 PASignal[:n_blank, :] = 0
 
-coord = np.loadtxt('coordsHex61_2mm.txt')   # PMUT centers (file units; x0.001 -> mm)
+coord = sio.loadmat(args.coords)['coords'][:, :2].astype(float)   # PMUT centers, um (x0.001 -> mm)
+assert coord.shape == (61, 2), f"expected 61 x 2 coordinates in {args.coords}, got {coord.shape}"
 
 # =============================================================================
 # BACKENDS

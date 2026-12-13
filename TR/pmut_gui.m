@@ -18,10 +18,10 @@ here = fileparts(mfilename('fullpath'));
 addpath(here);                                   % so the PA_*.m / quick_3D functions are found
 
 %% ---------------- layout ----------------
-fig = uifigure('Name', 'PMUT reconstruction', 'Position', [100 100 640 560]);
-g = uigridlayout(fig, [8 3]);
+fig = uifigure('Name', 'PMUT reconstruction', 'Position', [100 100 640 600]);
+g = uigridlayout(fig, [9 3]);
 g.ColumnWidth = {200, '1x', 90};
-g.RowHeight   = {30, 30, 30, 30, 30, 30, 40, '1x'};
+g.RowHeight   = {30, 30, 30, 30, 30, 30, 30, 40, '1x'};
 
 % 1) dataset folder
 uilabel(g, 'Text', 'Raw dataset folder');
@@ -49,18 +49,29 @@ viewDrop = uidropdown(g, 'Items', {'MATLAB (quick 3D)', '3D Slicer', 'None'}, ..
                       'Value', 'MATLAB (quick 3D)');
 uilabel(g, 'Text', '');
 
-% 6) redo steps 1-2
+% 6) array coordinates for the reconstruction and the quick 3D view: every hex61_*.mat next to this file
+cf = dir(fullfile(here, 'hex61_*.mat'));
+coordItems = {cf.name};
+if isempty(coordItems), coordItems = {'(no hex61_*.mat found)'}; end
+coordDefault = coordItems{1};
+k2 = find(contains(coordItems, '2mm'), 1);           % prefer the 2 mm array if present
+if ~isempty(k2), coordDefault = coordItems{k2}; end
+uilabel(g, 'Text', 'Array coordinates');
+coordDrop = uidropdown(g, 'Items', coordItems, 'Value', coordDefault);
+uilabel(g, 'Text', '');
+
+% 7) redo steps 1-2
 uilabel(g, 'Text', '');
 reBox = uicheckbox(g, 'Value', false, ...
     'Text', 'Redo averaging + map & merge even if a processed file exists');
 reBox.Layout.Column = [2 3];
 
-% 7) Go
+% 8) Go
 uilabel(g, 'Text', '');
 goBtn = uibutton(g, 'Text', 'Go', 'FontWeight', 'bold', 'ButtonPushedFcn', @(~,~) go());
 uilabel(g, 'Text', '');
 
-% 8) log
+% 9) log
 logArea = uitextarea(g, 'Editable', 'off', 'FontName', 'Consolas', 'Value', {''});
 logArea.Layout.Column = [1 3];
 
@@ -106,6 +117,9 @@ logArea.Layout.Column = [1 3];
         if ~isempty(t0)
             assert(~isnan(str2double(t0)), 'Time zero row must be a whole number (or blank).');
         end
+        coordsFile = fullfile(here, coordDrop.Value);          % same file for reconstruction and quick 3D
+        assert(isfile(coordsFile), 'Coordinates file not found: %s', coordsFile);
+        logmsg('Coords:  %s', coordsFile);
 
         % ---- steps 1-2: skipped if the processed file exists, unless "Redo" is ticked ----
         mergedFile = fullfile(outDir, [name '_PMUT_61_channels_64.mat']);
@@ -121,7 +135,7 @@ logArea.Layout.Column = [1 3];
         end
 
         % ---- step 3: Python reconstruction ----
-        opts = sprintf(' --backend %s', beDrop.Value);
+        opts = sprintf(' --backend %s --coords "%s"', beDrop.Value, coordsFile);
         if ~isempty(t0), opts = [opts ' --t0-row ' t0]; end
         if ~strcmp(viewDrop.Value, '3D Slicer'), opts = [opts ' --no-slicer']; end
 
@@ -144,8 +158,8 @@ logArea.Layout.Column = [1 3];
         if strcmp(viewDrop.Value, 'MATLAB (quick 3D)')
             q = struct();
             if isempty(t0), q.zero = 97; else, q.zero = str2double(t0) + 1; end   % Python row -> MATLAB row
-            q.coordsFile = fullfile(scriptDir, 'coordsHex61_2mm.txt');
-            logmsg('Quick 3D view (zero = MATLAB row %d)...', q.zero);
+            q.coordsFile = coordsFile;
+            logmsg('Quick 3D view (zero = MATLAB row %d, coordinates %s)...', q.zero, coordDrop.Value);
             msg = evalc('quick_3D_visualization(mergedFile, q);');   % capture its printout for the log
             logmsg('%s', strtrim(msg));
         end
