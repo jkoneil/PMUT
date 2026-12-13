@@ -15,8 +15,8 @@
 clear; close all; clc;
 
 %% settings
-num_avg     = 400;      % frames averaged per MUX
-openSlicer  = true;     % show the result in 3D Slicer
+num_avg     = 100;      % frames averaged per MUX
+openSlicer  = false;     % show the result in 3D Slicer
 t0Row       = 96;       % time zero, 0-based Python row (= MATLAB row 97); [] = use the Python script's default
 pyOptions   = '';       % extra options for the reconstruction, e.g. '--backend cpu'
 
@@ -70,7 +70,7 @@ fprintf('3/3  Reconstructing...\n');
 cmd = sprintf('"%s" "%s" --data "%s" %s', pythonExe, reconScript, mergedFile, pyOptions);
 if ~openSlicer, cmd = [cmd ' --no-slicer']; end
 if ~isempty(t0Row), cmd = [cmd sprintf(' --t0-row %d', t0Row)]; end
-if ispc, cmd = ['"' cmd '"']; end      % cmd.exe needs the whole line quoted when it starts with a quote
+%if ispc, cmd = ['"' cmd '"']; end      % cmd.exe needs the whole line quoted when it starts with a quote
 tic; [status, out] = system(cmd); toc
 disp(out)
 if status ~= 0
