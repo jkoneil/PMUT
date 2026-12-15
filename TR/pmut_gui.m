@@ -2,7 +2,7 @@ function pmut_gui
 % PMUT_GUI  Simple window for the PMUT photoacoustic pipeline:
 %   pick a raw dataset folder, set the options, click Go.
 %
-%   Steps (same as process_dataset.m):
+%   Steps:
 %     1) average frames by MUX   (PA_average_dataset)
 %     2) map & merge to 61 ch    (PA_map_and_merge)
 %     3) 3D reconstruction       (Python: TR_Recon_Package_*/TRHexArray3D_gpu.py)
@@ -10,9 +10,6 @@ function pmut_gui
 %
 %   Steps 1-2 are skipped if Processed\<name>_PMUT_61_channels_64.mat already exists;
 %   tick "Redo averaging + map & merge" to rebuild it from the raw data.
-%
-%   Put this file next to PA_average_dataset.m, PA_map_and_merge.m and quick_3D_visualization.m,
-%   then type  pmut_gui  in the Command Window (or click Run).
 
 here = fileparts(mfilename('fullpath'));
 addpath(here);                                   % so the PA_*.m / quick_3D functions are found
@@ -139,7 +136,6 @@ logArea.Layout.Column = [1 3];
         if ~isempty(t0), opts = [opts ' --t0-row ' t0]; end
         if ~strcmp(viewDrop.Value, '3D Slicer'), opts = [opts ' --no-slicer']; end
 
-        % start the command with "cd" (not a quote) so Windows cmd.exe keeps all the quotes intact
         scriptDir = fileparts(reconScript);
         if ispc, cdCmd = 'cd /d'; else, cdCmd = 'cd'; end
         cmd = sprintf('%s "%s" && "%s" "%s" --data "%s"%s', ...
@@ -174,7 +170,7 @@ cands = [dir(fullfile(here, 'TR_Recon_Package_*')); dir(fullfile(here, 'TR', 'TR
 cands = cands([cands.isdir]);
 reconScript = '';
 if ~isempty(cands)
-    [~, k] = sort({cands.name});                 % ..._V1 < ..._V2 < ...
+    [~, k] = sort({cands.name});
     for c = fliplr(k)
         f = fullfile(cands(c).folder, cands(c).name, 'TRHexArray3D_gpu.py');
         if isfile(f), reconScript = f; break; end
